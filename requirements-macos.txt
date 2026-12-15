@@ -1,0 +1,2 @@
+-r requirements-runtime.txt
+pyobjc-framework-Vision==13.1

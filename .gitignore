@@ -1,0 +1,15 @@
+# Build products and local test output
+.build/
+.playwright-cli/
+dist/
+output/
+
+# Local Python environment and bytecode
+.venv/
+__pycache__/
+*.py[cod]
+
+# Windows and macOS metadata
+.DS_Store
+Thumbs.db
+Desktop.ini

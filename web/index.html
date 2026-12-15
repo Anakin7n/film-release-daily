@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e20030">
+  <title>发行日报工作台</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/report.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <div class="brand"><span class="mark" aria-hidden="true"><i></i></span><span>发行日报工作台</span></div>
+      <nav aria-label="数据源与程序">
+        <a href="https://piaofang.maoyan.com/session" target="_blank" rel="noopener noreferrer">猫眼专业版 <span aria-hidden="true">↗</span></a>
+        <button type="button" id="quit" class="quit">退出程序</button>
+      </nav>
+    </div>
+  </header>
+  <main class="workspace">
+    <div class="page-heading">
+      <div>
+        <h1>发行日报</h1>
+        <p>从猫眼取数，补齐发行工作，生成可发送的日报。</p>
+      </div>
+      <div class="mode" role="group" aria-label="日报模板">
+        <button id="pre" type="button" aria-pressed="false">映前</button>
+        <button id="post" type="button" aria-pressed="true">映后</button>
+      </div>
+    </div>
+    <div class="layout">
+      <div class="editor">
+        <section class="panel" aria-labelledby="basics-title">
+          <div class="section-head"><h2 id="basics-title">日报信息</h2></div>
+          <div class="fields identity">
+            <label class="film">影片名称
+              <div class="inline">
+                <input id="film" type="text" placeholder="输入完整片名" maxlength="150" autocomplete="off">
+                <button class="button secondary" type="button" id="pick-film">从猫眼选片</button>
+              </div>
+            </label>
+            <label>日报日期<input id="report-date" type="date" required></label>
+            <label>统计截止时间<input id="cutoff" type="time"></label>
+            <label>正式上映日<input id="release" type="date"></label>
+            <label id="presale-field">官宣预售日<input id="presale" type="date"></label>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="metrics-title">
+          <div class="section-head">
+            <h2 id="metrics-title">开场数据</h2>
+            <button id="fetch-all" class="button primary" type="button">获取猫眼数据</button>
+          </div>
+          <p class="help">取数按放映日期、全国口径。票占指综合票房占比。黄金场占比以影片全天场次为分母。截止时间用于日报文字，网页取数以当次查询为准。</p>
+          <div id="rows" class="row-list"></div>
+          <button id="add-row" class="button add" type="button">＋ 添加放映日期</button>
+          <section class="metric-picker" aria-labelledby="metric-picker-title">
+            <h3 id="metric-picker-title">指标勾选</h3>
+            <p class="help">勾选后显示在上方，有值的指标写入日报。取消勾选会保留已填数据。</p>
+            <div id="metric-options"></div>
+          </section>
+        </section>
+
+        <section class="panel" aria-labelledby="detail-title">
+          <div class="section-head">
+            <h2 id="detail-title">分时开场</h2>
+            <div class="inline detail-controls">
+              <select id="detail-mode" aria-label="分时开场类型">
+                <option value="none">省略</option>
+                <option value="special">特殊场开场情况</option>
+                <option value="evening">黄金场&amp;晚间场开场情况</option>
+              </select>
+              <button class="button secondary" type="button" id="open-ocr">截图识别</button>
+            </div>
+          </div>
+          <p id="ocr-import-feedback" class="row-status" role="status"></p>
+          <div id="detail-body" hidden>
+            <p class="help">从猫眼 App 的影片详情 → 影市显微镜抄录场次。每行写一个时间或时段。</p>
+            <div id="detail-rows" class="row-list"></div>
+            <button id="add-detail" class="button add" type="button">＋ 添加明细日期</button>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="work-title">
+          <div class="section-head"><h2 id="work-title">发行动作</h2><span class="work-count" id="work-count" role="status"></span></div>
+          <p class="help">同一条可以同时选入今日和明日。日报按勾选顺序排列，可在列表下方调整。</p>
+          <form class="work-add" id="work-add">
+            <textarea id="work-new" rows="2" maxlength="8000" aria-label="新增发行动作" placeholder="新增发行动作，每行一条"></textarea>
+            <button class="button secondary" type="submit">加入候选</button>
+          </form>
+          <p class="work-feedback" id="work-feedback" role="status"></p>
+          <input type="search" id="work-filter" aria-label="搜索候选动作" placeholder="搜索候选动作">
+          <div class="work-candidates" id="work-candidates" tabindex="0" aria-label="发行动作候选">
+            <table>
+              <thead><tr><th scope="col">候选动作</th><th scope="col">今日</th><th scope="col">明日</th></tr></thead>
+              <tbody id="work-list"></tbody>
+            </table>
+          </div>
+          <details id="work-order">
+            <summary>调整已选顺序</summary>
+            <div id="work-order-lists"></div>
+          </details>
+        </section>
+      </div>
+
+      <aside class="preview" aria-labelledby="preview-title">
+        <div class="preview-head">
+          <div><h2 id="preview-title">日报预览</h2><p id="draft-state">草稿保存在当前浏览器</p></div>
+          <span id="template-label" class="template-label"></span>
+        </div>
+        <article id="report" class="paper" aria-label="日报正文"></article>
+        <p id="preview-status" class="preview-status" role="status"></p>
+        <div class="preview-actions">
+          <button type="button" id="copy" class="button primary">复制日报</button>
+          <button type="button" id="export" class="button secondary">下载 Word</button>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <dialog id="movie-picker">
+    <div class="section-head">
+      <h2>从猫眼选片</h2>
+      <button type="button" class="button secondary small" id="close-picker">关闭</button>
+    </div>
+    <label>查询放映日期
+      <div class="inline">
+        <input id="picker-date" type="date" required>
+        <button type="button" class="button primary" id="picker-search">查榜</button>
+      </div>
+    </label>
+    <p class="help" id="picker-state" role="status"></p>
+    <div id="movie-list" class="movie-list"></div>
+  </dialog>
+  <dialog id="ocr-dialog" class="ocr-dialog" aria-labelledby="ocr-title">
+    <div class="section-head">
+      <h2 id="ocr-title">识别分时场次</h2>
+      <button type="button" class="button secondary small" id="close-ocr">关闭</button>
+    </div>
+    <p class="help">截图保留「时间区段」和「排片场次」两列即可，日期可以手动补选。</p>
+    <label id="ocr-name-field" class="ocr-name-field">特殊场名称（可选）
+      <input id="ocr-name" type="text" maxlength="60" placeholder="例如 春日来信，按截图上的徽标文字填写">
+    </label>
+    <div class="ocr-drop" id="ocr-drop">
+      <input type="file" id="ocr-file" accept="image/png,image/jpeg" hidden>
+      <button type="button" class="button secondary" id="choose-ocr-file">选择 JPG 或 PNG</button>
+      <span class="help">也可拖入图片或按 Ctrl+V 粘贴</span>
+    </div>
+    <div class="ocr-status-line">
+      <p id="ocr-status" class="row-status" role="status"></p>
+      <a id="ocr-original" target="_blank" rel="noopener noreferrer" hidden>查看原图 ↗</a>
+    </div>
+    <form id="ocr-review" hidden>
+      <div class="fields ocr-fields">
+        <label>放映日期<input type="date" id="ocr-date" required></label>
+        <label>明细类型
+          <select id="ocr-kind">
+            <option value="special">特殊场开场情况</option>
+            <option value="evening">黄金场&amp;晚间场开场情况</option>
+          </select>
+        </label>
+      </div>
+      <p class="help" id="ocr-date-source"></p>
+      <label>识别结果，可直接修正
+        <textarea id="ocr-entries" rows="6" maxlength="6000" placeholder="每行一个时段和场次，例如 14:00 2810"></textarea>
+      </label>
+      <p class="help" id="ocr-row-note"></p>
+      <details id="ocr-unmatched" hidden>
+        <summary>核对未匹配的特殊场</summary>
+        <div id="ocr-unmatched-rows" class="ocr-unmatched-rows"></div>
+      </details>
+      <p class="help">确认后合并到对应日期。同一时段更新为本次数值，其余时段保留。</p>
+      <div class="ocr-footer">
+        <button type="submit" class="button primary" id="apply-ocr">写入分时开场</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
